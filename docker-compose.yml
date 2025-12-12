@@ -10,7 +10,7 @@ services:
           - CLIENT_URL=${CLIENT_URL:?CLIENT_URL must be set as environment variable}
         image: grafana/alloy:latest
         ports:
-            - "12345:12345"
+            - "127.0.0.1:12345:12345"
         command:
         - "run"
         - "--server.http.listen-addr=0.0.0.0:12345"
