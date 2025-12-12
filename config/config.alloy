@@ -1,0 +1,54 @@
+// Send logs to Grafana Cloud Loki
+loki.write "default" {
+  endpoint {
+    url = env("CLIENT_URL")
+  }
+}
+
+// Process Docker JSON logs
+loki.process "docker" {
+  forward_to = [loki.write.default.receiver]
+
+  stage.docker {}
+}
+
+// Docker service discovery
+discovery.docker "containers" {
+  host             = "unix:///var/run/docker.sock"
+  refresh_interval = "60s"
+}
+
+// Relabel to extract labels
+discovery.relabel "docker" {
+  targets = discovery.docker.containers.targets
+
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    target_label  = "app"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "container_name"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    target_label  = "instance"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_label_namespace", "__meta_docker_container_label_com_docker_compose_service"]
+    separator     = "/"
+    target_label  = "job"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_label_namespace"]
+    target_label  = "namespace"
+  }
+}
+
+// Collect logs from Docker containers
+loki.source.docker "default" {
+  host       = "unix:///var/run/docker.sock"
+  targets    = discovery.relabel.docker.output
+  forward_to = [loki.process.docker.receiver]
+}

@@ -1,15 +1,17 @@
-version: '3'
 services:
-    promtail:
+    alloy:
         restart: unless-stopped
-        container_name: promtail
+        container_name: alloy
         volumes:
-            - './config:/etc/promtail/'
+            - './config:/etc/alloy/'
             - '/var/lib/docker/containers:/var/lib/docker/containers'
             - '/var/run/docker.sock:/var/run/docker.sock'
         environment:
           - CLIENT_URL=${CLIENT_URL:?CLIENT_URL must be set as environment variable}
-        image: grafana/promtail:3.4
-        command: 
-        - "-config.expand-env=true"  # to enable bash environment substitution in config file ($VAR)
-        - "-config.file=/etc/promtail/config.yml"
+        image: grafana/alloy:latest
+        ports:
+            - "12345:12345"
+        command:
+        - "run"
+        - "--server.http.listen-addr=0.0.0.0:12345"
+        - "/etc/alloy/config.alloy"
