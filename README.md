@@ -77,24 +77,41 @@ Grafana Alloy is the successor to Promtail and provides a more flexible, compone
 <!-- GETTING STARTED -->
 ## Getting Started
 
-Because the project is dockerized, you can run the following command to start the `Grafana Alloy` instance.
+**Already collecting Docker logs?** Read the [migration guide](MIGRATION.md) before
+updating your checkout or recreating a container. An empty positions volume can
+cause Alloy to resend retained logs. The guide covers both Promtail and existing
+Alloy installations.
 
 ### Installation
 
-1. Install [Docker](https://docs.docker.com/engine/install/) and [Docker Compose](https://docs.docker.com/compose/install/)
-2. Clone the repo
-   ```sh
-   git clone https://github.com/pharm-it-de/alloy-pharmit.git
-   ```
-3. Create the `.env`-file (you can create a new API Key [here](https://pharmit.grafana.net/a/grafana-easystart-app/hlInstanceId).
-   ```sh
-    # The URL to the Loki Server (either local or on Grafana Cloud)
-    CLIENT_URL=<CLIENT_URL>
-   ```
-4. Run the docker containers
-   ```sh
-   docker compose up -d
-   ```
+For a new host with Docker Engine and Docker Compose, clone this repository
+and create a private environment file.
+
+```sh
+git clone https://github.com/pharm-it-de/alloy-pharmit.git
+cd alloy-pharmit
+test ! -e .env && install -m 600 /dev/null .env
+```
+
+Set `CLIENT_URL` in `.env` to your Loki push URL, including authentication if
+needed. Keep it out of Git and shell history. Anyone with access to the Docker
+daemon can read the container environment. Treat the agent as privileged
+because it has access to the Docker socket even with a read-only mount.
+
+```sh
+docker compose config --quiet
+docker compose run --rm --no-deps alloy validate /etc/alloy/config.alloy
+docker compose up -d alloy
+curl -fsS http://127.0.0.1:12345/-/healthy
+```
+
+Alloy reads the retained history of discovered containers on a fresh install.
+Keep the Compose project name and the `alloy-data` volume across upgrades.
+Removing the volume, including with `docker compose down -v`, removes the
+saved read positions. The HTTP port is published on host loopback only.
+
+Run the migration helper tests locally with
+`python3 -B -m unittest discover -s tools`. They require no Docker daemon or credentials.
 
 <p align="right">(<a href="#top">back to top</a>)</p>
 
