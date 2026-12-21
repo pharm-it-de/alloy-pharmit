@@ -1,7 +1,7 @@
 // Send logs to Grafana Cloud Loki
 loki.write "default" {
   endpoint {
-    url = env("CLIENT_URL")
+    url = sys.env("CLIENT_URL")
   }
 }
 
