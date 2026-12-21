@@ -88,7 +88,7 @@ stop the original container and confirm **new** application logs continue to
 arrive. For example, use `{container_name="your-container-name"}` in Explore.
 
 ```sh
-docker stop --time 30 promtail
+docker stop -t 30 promtail
 ```
 
 Keep the stopped container and original checkout through the rollback window.
